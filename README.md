@@ -180,48 +180,67 @@ catalog-api/
 
 ## 🗄 Схема базы данных
 
-### Диаграмма связей
+### Диаграмма связей (ER-диаграмма)
 
-```
-┌─────────────────┐
-│   Categories    │◄──┐
-│                 │   │ self-reference
-│ id (PK)         │   │ (parent_id)
-│ name            │───┘
-│ parent_id (FK)  │
-│ created_at      │
-│ updated_at      │
-└────────┬────────┘
-         │
-         │ 1:N
-         │
-         ▼
-┌─────────────────┐         ┌─────────────────┐
-│  Nomenclature   │         │     Clients     │
-│                 │         │                 │
-│ id (PK)         │         │ id (PK)         │
-│ name            │         │ name            │
-│ quantity        │         │ address         │
-│ price           │         │ created_at      │
-│ category_id (FK)│         │ updated_at      │
-│ created_at      │         └────────┬────────┘
-│ updated_at      │                  │
-└────────┬────────┘                  │ 1:N
-         │                           │
-         │ N:M                       │
-         │                           │
-         ▼                           ▼
-┌─────────────────┐         ┌─────────────────┐
-│   OrderItems    │         │     Orders      │
-│                 │         │                 │
-│ id (PK)         │         │ id (PK)         │
-│ order_id (FK)   │────────►│ client_id (FK)  │
-│ nomenclature_id │         │ created_at      │
-│ quantity        │         │ updated_at      │
-│ price           │         └─────────────────┘
-│ created_at      │
-│ updated_at      │
-└─────────────────┘
+```mermaid
+erDiagram
+    CATEGORIES {
+        integer id PK "Первичный ключ"
+        varchar name "Наименование категории"
+        integer parent_id FK "Родительская категория (self-reference)"
+        timestamp created_at "Дата создания"
+        timestamp updated_at "Дата обновления"
+    }
+    
+    NOMENCLATURE {
+        integer id PK "Первичный ключ"
+        varchar name "Наименование товара"
+        integer quantity "Количество на складе"
+        numeric price "Цена товара (NUMERIC(10,2))"
+        integer category_id FK "Ссылка на категорию"
+        timestamp created_at "Дата создания"
+        timestamp updated_at "Дата обновления"
+    }
+    
+    CLIENTS {
+        integer id PK "Первичный ключ"
+        varchar name "Наименование клиента"
+        varchar address "Адрес клиента"
+        timestamp created_at "Дата создания"
+        timestamp updated_at "Дата обновления"
+    }
+    
+    ORDERS {
+        integer id PK "Первичный ключ"
+        integer client_id FK "Ссылка на клиента"
+        timestamp created_at "Дата создания заказа"
+        timestamp updated_at "Дата обновления"
+    }
+    
+    ORDER_ITEMS {
+        integer id PK "Первичный ключ"
+        integer order_id FK "Ссылка на заказ"
+        integer nomenclature_id FK "Ссылка на товар"
+        integer quantity "Количество товара в заказе"
+        numeric price "Цена на момент заказа (snapshot)"
+        timestamp created_at "Дата создания"
+        timestamp updated_at "Дата обновления"
+    }
+
+    %% Рекурсивная связь категорий (иерархия)
+    CATEGORIES ||--o{ CATEGORIES : "parent_id (self-reference)"
+    
+    %% Связь категорий с номенклатурой
+    CATEGORIES ||--o{ NOMENCLATURE : "имеет товары"
+    
+    %% Связь клиентов с заказами
+    CLIENTS ||--o{ ORDERS : "создает заказы"
+    
+    %% Связь заказов с позициями заказа
+    ORDERS ||--o{ ORDER_ITEMS : "содержит позиции"
+    
+    %% Связь номенклатуры с позициями заказа (многие-ко-многим)
+    NOMENCLATURE ||--o{ ORDER_ITEMS : "входит в заказы"
 ```
 
 ### Описание таблиц
